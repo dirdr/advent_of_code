@@ -23,6 +23,7 @@ fn get_year(year: u16) -> &'static [&'static dyn Solution] {
         2023 => aoc_2023::ALL,
         2024 => aoc_2024::ALL,
         2025 => aoc_2025::ALL,
+        2026 => aoc_2026::ALL,
         _ => &[],
     }
 }

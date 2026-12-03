@@ -22,7 +22,7 @@ impl Solution for Day8 {
         let starting_nodes: Vec<&str> = parsed
             .network
             .iter()
-            .filter(|(&k, _)| k.ends_with('A'))
+            .filter(|&(&k, _)| k.ends_with('A'))
             .map(|(&k, _)| k)
             .collect();
         let mut cycles = vec![];
