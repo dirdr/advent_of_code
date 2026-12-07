@@ -2,8 +2,6 @@ use std::collections::HashMap;
 
 use aoc_lib::{answer::Answer, solution::Solution};
 
-use crate::day02::Waypoint::R;
-
 pub struct Day2;
 
 impl Solution for Day2 {
@@ -111,17 +109,6 @@ impl Waypoint {
     fn distance(&self, other: Waypoint) -> usize {
         let (a, b) = (self.pos(), other.pos());
         if a >= b { 6 - (a - b) } else { b - a }
-    }
-
-    fn furthest(&self) -> Waypoint {
-        match self {
-            R => todo!(),
-            Waypoint::O => Waypoint::R,
-            Waypoint::Y => Waypoint::O,
-            Waypoint::G => Waypoint::Y,
-            Waypoint::B => Waypoint::G,
-            Waypoint::V => Waypoint::B,
-        }
     }
 }
 
