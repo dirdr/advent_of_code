@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use aoc_lib::{answer::Answer, solution::Solution};
 
 pub struct Day4;
@@ -8,28 +6,18 @@ impl Solution for Day4 {
     fn part_a(&self, input: &[String]) -> Answer {
         input
             .iter()
-            .map(|line| Barcode::parse(line).solve())
+            .map(|line| Barcode::parse(line).min_instruction_len())
             .sum::<usize>()
             .into()
     }
 
     fn part_b(&self, input: &[String]) -> Answer {
-        todo!()
+        Barcode::parse_single(input).min_instruction_len().into()
     }
 }
 
-const ALL_FRAGMENTS: [BarcodeFragmentType; 7] = [
-    BarcodeFragmentType::Red,
-    BarcodeFragmentType::Orange,
-    BarcodeFragmentType::Yellow,
-    BarcodeFragmentType::Green,
-    BarcodeFragmentType::Blue,
-    BarcodeFragmentType::Violet,
-    BarcodeFragmentType::Unknown,
-];
-
 #[derive(PartialEq, Eq, Hash, Copy, Clone, Debug)]
-enum BarcodeFragmentType {
+enum FragmentType {
     Red,
     Orange,
     Yellow,
@@ -40,114 +28,64 @@ enum BarcodeFragmentType {
 }
 
 struct Barcode {
-    fragments: Vec<BarcodeFragmentType>,
+    frags: Vec<FragmentType>,
 }
 
 impl Barcode {
-    fn parse(line: &str) -> Barcode {
-        Barcode {
-            fragments: line
+    fn parse(input: &str) -> Self {
+        Self {
+            frags: input.chars().map(FragmentType::from).collect::<Vec<_>>(),
+        }
+    }
+
+    fn parse_single(input: &[String]) -> Self {
+        Self {
+            frags: input
+                .join("")
                 .chars()
-                .map(BarcodeFragmentType::from)
+                .map(FragmentType::from)
                 .collect::<Vec<_>>(),
         }
     }
 
-    fn solve(&self) -> usize {
-        let mut all: HashSet<Vec<BarcodeFragmentType>> = HashSet::new();
-        self.backtrack(&mut all, &mut Vec::new(), 0);
-        println!("{:?}", all);
-
-        let mut total = 0;
-        for bc in all.iter() {
-            let barcode = Barcode {
-                fragments: bc.clone(),
-            };
-            // Safety, we know that the barcode is in final state
-            total += barcode.min_instructions_to_reproduce().unwrap();
-        }
-        total
-    }
-
-    fn min_instructions_to_reproduce(&self) -> Option<usize> {
-        if self.fragments.contains(&BarcodeFragmentType::Unknown) {
-            return None;
-        }
-
-        println!("Current fragment : {:?}", self.fragments);
-
-        let n = self.fragments.len();
-
-        let mut seen: HashSet<BarcodeFragmentType> = HashSet::new();
-        for (r, curr) in self.fragments.iter().enumerate() {
-            if seen.insert(*curr) {
-                continue;
-            }
-
-            println!("On test un pattern de {}", r);
-
-            let mut flag = true;
-            for k in (r..n - r).step_by(r) {
-                println!(
-                    "On compare {:?} avec {:?}",
-                    self.fragments[k..k + r].iter().collect::<Vec<_>>(),
-                    self.fragments[k - r..k].iter().collect::<Vec<_>>()
-                );
-                if self.fragments[k..k + r] != self.fragments[k - r..k] {
-                    flag = false;
-                    break;
+    fn min_instruction_len(&self) -> usize {
+        let n = self.frags.len();
+        for i in 1..=n {
+            let mut patt = vec![FragmentType::Unknown; i];
+            let mut good = true;
+            for j in 0..n {
+                let el = patt[j % i];
+                if self.frags[j] == FragmentType::Unknown {
+                    continue;
+                }
+                // Happy path, the pattern is free
+                if el == FragmentType::Unknown {
+                    patt[j % i] = self.frags[j];
+                } else {
+                    if el != self.frags[j] {
+                        good = false;
+                        break;
+                    }
                 }
             }
-            if flag {
-                println!("Pattern trouvé de {:?}", r);
-                return Some(r);
+            if good {
+                return i;
             }
         }
-
-        println!("Pattern trouvé de {:?}", n);
-        Some(n)
-    }
-
-    fn backtrack(
-        &self,
-        seen: &mut HashSet<Vec<BarcodeFragmentType>>,
-        curr: &mut Vec<BarcodeFragmentType>,
-        pos: usize,
-    ) {
-        println!("Pos : {:?}", pos);
-        if pos == self.fragments.len() {
-            seen.insert(self.fragments.clone());
-            return;
-        }
-
-        if pos >= self.fragments.len() {
-            return;
-        }
-
-        if self.fragments[pos] != BarcodeFragmentType::Unknown {
-            curr.push(self.fragments[pos]);
-            self.backtrack(seen, curr, pos + 1);
-        }
-
-        for &frag in &ALL_FRAGMENTS {
-            println!("{:?}", curr);
-            curr.push(frag);
-            Barcode::backtrack(self, seen, curr, pos + 1);
-            curr.pop();
-        }
+        n
     }
 }
 
-impl From<char> for BarcodeFragmentType {
+impl From<char> for FragmentType {
     fn from(value: char) -> Self {
         match value {
-            'r' => BarcodeFragmentType::Red,
-            'o' => BarcodeFragmentType::Orange,
-            'y' => BarcodeFragmentType::Yellow,
-            'g' => BarcodeFragmentType::Green,
-            'b' => BarcodeFragmentType::Blue,
-            'v' => BarcodeFragmentType::Violet,
-            '?' => BarcodeFragmentType::Unknown,
+            'r' => FragmentType::Red,
+            'o' => FragmentType::Orange,
+            'y' => FragmentType::Yellow,
+            'g' => FragmentType::Green,
+            'b' => FragmentType::Blue,
+            'v' => FragmentType::Violet,
+            '?' => FragmentType::Unknown,
             _ => unreachable!(),
         }
     }
@@ -162,7 +100,7 @@ mod test {
     #[test]
     fn test_a() {
         let input =
-            input::read_file(&format!("{}day_04_test.txt", crate::FILES_PREFIX_TEST)).unwrap();
+            input::read_file(&format!("{}day_04_test_a.txt", crate::FILES_PREFIX_TEST)).unwrap();
         let answer = Day4.part_a(&input);
         assert_eq!(<i32 as Into<Answer>>::into(16), answer);
     }
@@ -170,8 +108,8 @@ mod test {
     #[test]
     fn test_b() {
         let input =
-            input::read_file(&format!("{}day_04_test.txt", crate::FILES_PREFIX_TEST)).unwrap();
+            input::read_file(&format!("{}day_04_test_b.txt", crate::FILES_PREFIX_TEST)).unwrap();
         let answer = Day4.part_b(&input);
-        assert_eq!(<i32 as Into<Answer>>::into(6), answer);
+        assert_eq!(<i32 as Into<Answer>>::into(16), answer);
     }
 }
